@@ -67,7 +67,7 @@ button:disabled{opacity:.55;cursor:default}
 .acts{display:flex;flex-direction:column;gap:6px}
 .thumb{position:relative}.thumb img{height:90px;border-radius:6px;border:1px solid var(--line);display:block}
 .thumb button{position:absolute;top:2px;right:2px;padding:0 8px}
-.fee{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;border-bottom:1px solid #eef0f3}
+.fee{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;align-items:end}
 .fee .wide{grid-column:span 2}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #eef0f3;white-space:pre-line}
 .item.off{opacity:.5}
@@ -538,14 +538,17 @@ async function del(r){
 /* ---------- Claim report ---------- */
 const CF=['dept','claim','fil','date','code','item','imp','receiveDate','received','sample','defectQty','rework','pass','scrap','defect','description','qcSign','purSign','remarks'];
 let claim={recordId:'',requestId:'',photos:[]};
-for(let i=0;i<3;i++){
-  const inp=(k,ph,extra={},cls='')=>el('input',{id:'fee_'+k+i,placeholder:ph,'aria-label':ph+' '+(i+1),class:cls,...extra});
+{
+  const box=el('div',{class:'fee'});
+  const add=(k,label,extra={},cls='')=>box.append(el('div',{class:cls},el('label',{class:'f',for:'fee_'+k},label),el('input',{id:'fee_'+k,...extra})));
   const dec={inputmode:'decimal'};
-  $('fees').append(el('div',{class:'fee'},inp('item','Item',{},'wide'),inp('remark','Remarks',{},'wide'),inp('labor','Labor fee/day (a)',dec),inp('workers',"Q'ty worker (b)",dec),inp('scrap','Scrap fee (c)',dec),inp('total','Total',{readonly:''})));
+  add('item','Item',{},'wide');add('remark','Remarks',{},'wide');
+  add('labor','Labor fee/day (a)',dec);add('workers',"Q'ty worker (b)",dec);add('scrap','Scrap fee (c) - nhập tay',dec);add('total','Total = a × b + c',{readonly:''});
+  $('fees').append(box);
 }
 const feeVal=s=>Number(String(s).trim().replace(',','.'));
-function readFees(){return [0,1,2].map(i=>{const g=k=>$('fee_'+k+i).value.trim();const n=k=>g(k)===''?'':feeVal(g(k));return{item:g('item'),remark:g('remark'),labor:n('labor'),workers:n('workers'),scrap:n('scrap')}})}
-function feeSum(){let t=0;readFees().forEach((x,i)=>{const v=(x.labor||0)*(x.workers||0)+(x.scrap||0);$('fee_total'+i).value=v?+v.toFixed(2):'';t+=v||0});$('feeTotal').textContent=+t.toFixed(2)}
+function readFees(){const g=k=>$('fee_'+k).value.trim(),n=k=>g(k)===''?'':feeVal(g(k));return[{item:g('item'),remark:g('remark'),labor:n('labor'),workers:n('workers'),scrap:n('scrap')}]}
+function feeSum(){const x=readFees()[0],t=(x.labor||0)*(x.workers||0)+(x.scrap||0)||0;$('fee_total').value=t?+t.toFixed(2):'';$('feeTotal').textContent=+t.toFixed(2)}
 $('fees').addEventListener('input',feeSum);
 
 function claimDefaults(r){
