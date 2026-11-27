@@ -367,8 +367,12 @@ function renderWorkers(){
 }
 function renderSupplierList(){$('supplierList').replaceChildren(...lists.suppliers.map(s=>el('option',{value:s})))}
 
-['batch','type'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='type')state.sampleManual=false;refresh()}));
-$('sample').addEventListener('input',()=>{state.sampleManual=$('sample').value.trim()!=='';refresh()});
+// Đổi Inspection type, hoặc đổi Batch khi ô sample đang trống: quay lại tự tính
+['batch','type'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='type'||!$('sample').value.trim())state.sampleManual=false;refresh()}));
+// Đã gõ vào ô sample thì giữ nguyên nội dung người nhập, kể cả khi đang xóa trống
+$('sample').addEventListener('input',()=>{state.sampleManual=true;refresh()});
+// Bấm vào ô là chọn sẵn số cũ, gõ số mới sẽ thay thế
+$('sample').addEventListener('focus',()=>setTimeout(()=>$('sample').select(),0));
 ['imp','supplier','inputDate','checkDate','ng','claim','shortage'].forEach(id=>$(id).addEventListener('input',refresh));
 document.querySelectorAll('#decision button').forEach(b=>b.onclick=()=>{state.decision=b.dataset.v;refresh()});
 
