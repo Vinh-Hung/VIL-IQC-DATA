@@ -309,21 +309,25 @@ function renderDrop(){
   if(!dropItems.length)d.append(el('div',{class:'opt',onmousedown:e=>{e.preventDefault();quickAdd(q)}},el('b',{},'Không tìm thấy "'+q.trim()+'"'),el('span',{},'Bấm để thêm mã mới vào danh sách')));
   d.classList.remove('hidden');
 }
-function pickMat(m){$('code').value=m[0];$('drop').classList.add('hidden');const method=norm(m[4]);const t=method==='aql'?'AQL':method==='data'?'Data':method==='full'?'Full':'';if(t){$('type').value=t;state.sampleManual=false}updateCodeInfo();refresh();$('batch').focus()}
+const typeOfMethod=v=>({aql:'AQL',data:'Data',full:'Full',newpart:'New part'})[norm(v)]||'';
+// Tự chọn Inspection type theo phương pháp kiểm của mã (chỉ 1 lần mỗi mã, để không đè lên lựa chọn sửa tay)
+function applyMethod(m){state.methodFor=norm(m[0]);const t=typeOfMethod(m[4]);if(t){$('type').value=t;state.sampleManual=false}}
+function pickMat(m){$('code').value=m[0];$('drop').classList.add('hidden');applyMethod(m);updateCodeInfo();refresh();$('batch').focus()}
 function quickAdd(code){$('drop').classList.add('hidden');showTab('lists');$('mCode').value=code.trim().toUpperCase();$('mDesc').focus()}
 function updateCodeInfo(){
   const code=$('code').value.trim(),m=matMap.get(norm(code)),h=$('codeHint');
   const same=state.editing&&norm(code)===norm(state.editing.code); // sửa dòng cũ: giữ nguyên Item đã ghi
-  if(m){$('item').value=same&&state.editing.item?state.editing.item:m[1];h.textContent=[m[2],m[3],m[4]&&'Phương pháp: '+m[4]].filter(x=>x&&x.trim()).join(' · ');h.className='hint'}
+  if(m){const ok=typeOfMethod(m[4]);$('item').value=same&&state.editing.item?state.editing.item:m[1];h.textContent=[m[2],m[3],ok?'Phương pháp: '+m[4]:'Danh sách chưa có phương pháp kiểm, chọn Inspection type bằng tay'].filter(x=>x&&x.trim()).join(' · ');h.className=ok?'hint':'hint w'}
   else if(same){$('item').value=state.editing.item;h.textContent='Mã này chưa có trong danh sách linh kiện';h.className='hint w'}
   else{$('item').value='';h.textContent=code?'Chọn mã trong danh sách gợi ý':'';h.className='hint w'}
 }
 $('code').addEventListener('input',()=>{renderDrop();updateCodeInfo();refresh()});
 $('code').addEventListener('focus',()=>{if(!matMap.has(norm($('code').value)))renderDrop()});
-$('code').addEventListener('blur',()=>{$('drop').classList.add('hidden');const m=matMap.get(norm($('code').value));if(m){$('code').value=m[0]}});
+// Gõ đủ mã rồi rời ô (không bấm vào gợi ý) cũng tự chọn Inspection type
+$('code').addEventListener('blur',()=>{$('drop').classList.add('hidden');const m=matMap.get(norm($('code').value));if(m){$('code').value=m[0];if(state.methodFor!==norm(m[0])){applyMethod(m);refresh()}}});
 $('code').addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!dropItems.length)return;dropSel=(dropSel+(e.key==='ArrowDown'?1:-1)+dropItems.length)%dropItems.length;[...$('drop').children].forEach((c,i)=>c.classList.toggle('sel',i===dropSel));$('drop').children[dropSel].scrollIntoView({block:'nearest'})}
-  else if(e.key==='Enter'){e.preventDefault();const m=dropItems[dropSel<0?0:dropSel];if(m&&!$('drop').classList.contains('hidden'))pickMat(m)}
+  else if(e.key==='Enter'){e.preventDefault();const m=dropSel<0?matMap.get(norm($('code').value))||dropItems[0]:dropItems[dropSel];if(m&&!$('drop').classList.contains('hidden'))pickMat(m)}
   else if(e.key==='Escape')$('drop').classList.add('hidden');
 });
 
@@ -523,7 +527,7 @@ async function search(){
 $('btnSearch').onclick=search;
 function edit(r){
   resetForm(false);
-  state.id=r.id;state.editing=r;state.decision=String(r.decision).toUpperCase();state.workers=r.workers.map(w=>({...w}));
+  state.id=r.id;state.editing=r;state.methodFor=norm(r.code);state.decision=String(r.decision).toUpperCase();state.workers=r.workers.map(w=>({...w}));
   const typ=TYPES.find(t=>norm(t)===norm(r.type))||(norm(r.type)==='newitem'?'New part':'');
   ['imp','supplier','inputDate','checkDate','code','item','batch','sample','ng','claim','shortage','fil','pmc','pur','note'].forEach(k=>$(k).value=r[k]??'');
   $('type').value=typ;state.sampleManual=String(r.sample)!=='';
